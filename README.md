@@ -60,6 +60,18 @@ Run one job by hand (dry-run unless `--apply`):
 docker compose --env-file .\Lara_fastapi\.env run --rm lara_sync python -m app.services.stock_sync stock
 ```
 
+## Stock and prices pushed by Rahkaran FastAPI
+
+The `lara_rahkaran_sync` worker (in the holding's network, next to Rahkaran's database) sends only what changed. It replaces the pull sync above; do not run both. Code: `app/api/routes/rahkaran.py` and `app/services/rahkaran_push.py`.
+
+All three endpoints need `Authorization: Bearer <RAHKARAN_PUSH_TOKEN>`; with the token unset they answer `503`. Nothing is written unless `RAHKARAN_PUSH_APPLY=true`.
+
+- `POST /rahkaran/stock`: items `{"productId", "productNumber", "stores": {"27": 4, "18": 2}}`. The site quantity is the sum of the `SYNC_STOCK_STORE_IDS` stores, never below 0, minus open orders with `SYNC_RESERVE_OPEN_ORDERS`.
+- `POST /rahkaran/prices`: items with the ESales `/price` fields in rial (`fee`, `discount`, `netOfFee`, `consumerFee`), converted by the same `shop_price` as the pull sync; sale prices follow `SYNC_SALE_PRICES`.
+- `GET /rahkaran/products/skus`: `{"count", "skus"}`, every SKU the site sells. The worker sends only these products.
+
+`productNumber` is the barcode, which is the site SKU. Each request is answered after the commit, with one result per item: `applied`, `unchanged`, `dry_run`, `not_found` (no site product with that SKU), `not_managed` (stock not managed) or `no_price` (the site price is left alone). A write failure answers `500`; the worker then sends the same batch again, which is safe.
+
 ## Health and metrics
 
 - `GET /health` checks MySQL and Redis and returns `200 {"status": "ok", ...}` or `503`. Used by the monitoring probe on `https://api.new.larastores.ir/health`.

@@ -205,7 +205,8 @@ def _meta(key: str):
     return alias, and_(alias.post_id == WordPressPost.id, alias.meta_key == key)
 
 
-def load_site_products(session: Session) -> list[SiteProduct]:
+def load_site_products(session: Session, skus: Iterable[str] | None = None) -> list[SiteProduct]:
+    """Published products and variations with a SKU; with ``skus``, only those SKUs."""
     sku, sku_on = _meta("_sku")
     manage, manage_on = _meta("_manage_stock")
     stock, stock_on = _meta("_stock")
@@ -236,6 +237,8 @@ def load_site_products(session: Session) -> list[SiteProduct]:
             func.trim(sku.meta_value) != "",
         )
     )
+    if skus is not None:
+        query = query.where(func.trim(sku.meta_value).in_(sorted(set(skus))))
     products = []
     for row in session.execute(query):
         stock_value = to_decimal(row.stock)

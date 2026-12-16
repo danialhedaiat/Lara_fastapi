@@ -80,6 +80,11 @@ class Settings(BaseSettings):
     sync_catalog_interval_seconds: int = 900
     sync_products_page_size: int = 500
     sync_state_dir: str = "/tmp/lara_sync"
+    # Pushes from Rahkaran FastAPI's worker (POST /rahkaran/stock, /rahkaran/prices; see
+    # app/api/routes/rahkaran.py). Bearer token; empty turns the endpoints off (503).
+    rahkaran_push_token: str = ""
+    # false: answer what would change without writing (status "dry_run").
+    rahkaran_push_apply: bool = False
     # Cache for the sync's barcode -> product map (docker-compose sets redis://redis:6379/0).
     redis_url: str = "redis://127.0.0.1:6379/0"
 
