@@ -1,4 +1,4 @@
-# Lara Webhook
+# Lara FastAPI
 
 FastAPI receives signed WooCommerce order webhooks, queues them in RabbitMQ through Celery, and a worker creates the corresponding Rahkaran invoice. After Rahkaran confirms success, the worker changes the matching legacy WooCommerce order status in `wp_posts` to `wc-completed`.
 
@@ -57,7 +57,7 @@ Writes go straight into the WordPress database with SQLAlchemy, through the tabl
 Run one job by hand (dry-run unless `--apply`):
 
 ```powershell
-docker compose --env-file .\Lara_webhook\.env run --rm lara_sync python -m app.services.stock_sync stock
+docker compose --env-file .\Lara_fastapi\.env run --rm lara_sync python -m app.services.stock_sync stock
 ```
 
 ## Health and metrics
@@ -67,10 +67,10 @@ docker compose --env-file .\Lara_webhook\.env run --rm lara_sync python -m app.s
 
 ## Docker Compose from the parent directory
 
-From `D:\workspace\Lara`, copy `.env.example` to `.env` inside `Lara_webhook`, set the passwords, then run:
+From `D:\workspace\Lara`, copy `.env.example` to `.env` inside `Lara_fastapi`, set the passwords, then run:
 
 ```powershell
-docker compose --env-file .\Lara_webhook\.env up -d --build
+docker compose --env-file .\Lara_fastapi\.env up -d --build
 ```
 
 The API is available locally at `http://127.0.0.1:8001`, MySQL at `127.0.0.1:3307`, RabbitMQ at `127.0.0.1:5673`, and the RabbitMQ management UI at `http://127.0.0.1:15673`. Restore `h415632_larastores.sql` manually into the database named by `DB_NAME`; Compose does not import the dump automatically. MySQL and RabbitMQ data persist in named volumes.

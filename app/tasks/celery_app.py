@@ -5,7 +5,7 @@ from app.core.config import settings
 SYNC_QUEUE = "rahkaran_sync"
 
 celery_app = Celery(
-    "lara_webhook",
+    "lara_fastapi",
     broker=settings.celery_broker_url,
     include=["app.tasks.orders", "app.tasks.sync"],
 )

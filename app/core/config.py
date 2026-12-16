@@ -8,13 +8,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
-    app_name: str = "Lara Webhook"
+    app_name: str = "Lara FastAPI"
     app_env: str = "local"
     # Time zone for times the service reports or compares with WordPress dates
     # (WordPress stores post_date in its own time zone, Asia/Tehran here).
     app_timezone: str = "Asia/Tehran"
     # Prometheus metrics port, separate from the API so it is never proxied publicly.
-    # 0 turns it off. Only the API process (lara_webhook) serves it.
+    # 0 turns it off. Only the API process (lara_fastapi) serves it.
     metrics_port: int = 0
 
     db_name: str = "wordpress_db"

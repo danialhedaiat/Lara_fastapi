@@ -1,5 +1,5 @@
 [project]
-name = "lara-webhook"
+name = "lara-fastapi"
 version = "0.2.0"
 description = "WooCommerce to Rahkaran integration service"
 requires-python = ">=3.11"

@@ -1,4 +1,4 @@
-"""Prometheus metrics for Lara_webhook.
+"""Prometheus metrics for Lara FastAPI.
 
 Served on their own port (``METRICS_PORT``, default 9101) by ``start_metrics_server``,
 not under the public API: Nginx Proxy Manager only forwards port 8001, so the metrics
