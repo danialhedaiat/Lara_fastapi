@@ -16,6 +16,8 @@ database_url = URL.create(
     host=settings.db_host,
     port=settings.db_port,
     database=settings.db_name,
+    # utf8mb4 is PyMySQL's default today; set it anyway so Persian text never turns into "????".
+    query={"charset": "utf8mb4"},
 )
 engine = create_engine(database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.signals import worker_process_init
 
 from app.core.config import settings
 
@@ -36,3 +37,16 @@ celery_app.conf.update(
         },
     },
 )
+
+
+@worker_process_init.connect
+def _fresh_db_pool(**_: object) -> None:
+    """Each forked worker process opens its own MySQL connections.
+
+    The engine is created when the parent process imports the app; a connection it opened
+    before forking must not be shared by several children. close=False leaves the parent's
+    sockets alone and only drops them from this child's pool.
+    """
+    from app.db.session import engine
+
+    engine.dispose(close=False)
