@@ -1,4 +1,6 @@
-FROM docker.abrha.net/library/python:3.12-slim
+# Base image comes from PYTHON_IMAGE in .env (docker-compose.yml passes it as a build arg).
+ARG PYTHON_IMAGE
+FROM ${PYTHON_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -15,6 +17,6 @@ RUN pip install --no-cache-dir . \
 
 USER app
 
-EXPOSE 8001
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+# API_HOST and API_PORT come from .env at run time. The Celery services in
+# docker-compose.yml replace this command with their own.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host \"${API_HOST:?Set API_HOST in .env}\" --port \"${API_PORT:?Set API_PORT in .env}\""]

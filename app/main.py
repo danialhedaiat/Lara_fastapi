@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI
 
@@ -17,7 +18,14 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
+# The version lives only in pyproject.toml; read it from the installed package.
+try:
+    APP_VERSION = version("lara-fastapi")
+except PackageNotFoundError:  # running from a checkout without "pip install -e ."
+    APP_VERSION = "0.0.0"
+
+
+app = FastAPI(title=settings.app_name, version=APP_VERSION, lifespan=lifespan)
 app.add_middleware(MetricsMiddleware)
 app.include_router(health_router)
 app.include_router(woocommerce_router)

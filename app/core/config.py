@@ -17,9 +17,11 @@ class Settings(BaseSettings):
     # 0 turns it off. Only the API process (lara_fastapi) serves it.
     metrics_port: int = 0
 
+    # No default for passwords and Rahkaran values: without them in .env the service stops
+    # at start with a pydantic error naming the missing key, instead of failing later.
     db_name: str = "wordpress_db"
     db_user: str = "wordpress_app"
-    db_password: str = "change-this-password"
+    db_password: str
     db_port: int = 3306
     db_host: str = "127.0.0.1"
 
@@ -27,25 +29,25 @@ class Settings(BaseSettings):
     rabbitmq_host: str = "127.0.0.1"
     rabbitmq_port: int = 5672
     rabbitmq_username: str = "lara_worker"
-    rabbitmq_password: str = "change-this-password"
+    rabbitmq_password: str
     rabbitmq_vhost: str = "lara"
 
-    rahkaran_base_url: str = "https://rahkaran.tezlabs.com/"
+    rahkaran_base_url: str
     rahkaran_username: str = ""
     rahkaran_password: str = ""
-    rahkaran_machine_name: str = "hq-c328"
-    rahkaran_store_id: int = 4
-    rahkaran_inventory_id: int = 4
-    rahkaran_sales_area_id: int = 1
-    rahkaran_sales_agent_id: int = 37
-    rahkaran_document_pattern_id: int = 1
-    rahkaran_currency_id: int = 1
-    rahkaran_settlement_policy_id: int = 13
-    rahkaran_third_party_settlement_policy_id: int = 12
-    rahkaran_third_party_payment_type: int = 4
-    rahkaran_bank_ref: int = 19
-    rahkaran_bank_account_ref: int = 6
-    rahkaran_default_customer_id: int = 1
+    rahkaran_machine_name: str
+    rahkaran_store_id: int
+    rahkaran_inventory_id: int
+    rahkaran_sales_area_id: int
+    rahkaran_sales_agent_id: int
+    rahkaran_document_pattern_id: int
+    rahkaran_currency_id: int
+    rahkaran_settlement_policy_id: int
+    rahkaran_third_party_settlement_policy_id: int
+    rahkaran_third_party_payment_type: int
+    rahkaran_bank_ref: int
+    rahkaran_bank_account_ref: int
+    rahkaran_default_customer_id: int
     rahkaran_amount_multiplier: Decimal = Decimal("10")
     rahkaran_total_tolerance: Decimal = Decimal("1")
 
