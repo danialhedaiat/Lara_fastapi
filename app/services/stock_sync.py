@@ -104,13 +104,9 @@ def to_decimal(value: Any) -> Decimal | None:
     return result if result.is_finite() else None
 
 
-def _ids(value: str) -> list[int]:
-    return [int(x) for x in value.replace(" ", "").split(",") if x]
-
-
 def stock_store_ids() -> list[int]:
-    """``SYNC_STOCK_STORE_IDS`` (comma-separated), else ``RAHKARAN_INVENTORY_ID``."""
-    return _ids(settings.sync_stock_store_ids) or [settings.rahkaran_inventory_id]
+    """``SYNC_STOCK_STORE_IDS``, else ``RAHKARAN_INVENTORY_ID``."""
+    return list(settings.sync_stock_store_ids) or [settings.rahkaran_inventory_id]
 
 
 def sum_remainings(rows: Iterable[dict[str, Any]]) -> dict[int, int]:
@@ -270,7 +266,7 @@ def load_site_products(session: Session, skus: Iterable[str] | None = None) -> l
 
 
 def open_order_statuses() -> list[str]:
-    return [s.strip() for s in settings.sync_open_order_statuses.split(",") if s.strip()]
+    return list(settings.sync_open_order_statuses)
 
 
 def reserved_by_open_orders(session: Session, now: datetime | None = None) -> dict[int, int]:

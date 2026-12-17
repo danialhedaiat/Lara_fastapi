@@ -1,0 +1,52 @@
+# Exact versions installed in the Docker image (the "lock file").
+# pyproject.toml says which versions the code works with (ranges); this file says which
+# ones to install, so every build gets the same packages. Taken from the image that ran
+# on the server on 2026-12-18, plus tzdata.
+# To update: change pyproject.toml, build, run "pip freeze" in the container and paste the
+# result here (without the lara-fastapi line).
+amqp==5.4.2
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+billiard==4.3.2
+celery==5.7.0
+certifi==2026.11.20
+cffi==2.1.1
+click==8.5.1
+click-didyoumean==0.3.1
+click-plugins==1.1.1.2
+click-repl==0.4.1
+cryptography==47.0.0
+fastapi==0.168.1
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.9.0
+httpx==0.29.0
+idna==3.22
+kombu==5.7.0
+opentelemetry-api==1.46.1
+prometheus_client==0.27.0
+prompt_toolkit==3.0.53
+pycparser==3.12
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+PyMySQL==1.2.4
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.4
+PyYAML==6.0.5
+redis==6.4.0
+six==1.17.0
+SQLAlchemy==2.1.10
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+tzlocal==5.4.5
+uvicorn==0.57.0
+# uvloop does not build on Windows; uvicorn falls back to asyncio there.
+uvloop==0.24.0; sys_platform != "win32"
+vine==5.1.0
+watchfiles==1.3.0
+wcwidth==0.9.6
+websockets==17.4

@@ -40,7 +40,7 @@ def site(monkeypatch):
     monkeypatch.setattr(rahkaran_push, "load_site_products", load)
     monkeypatch.setattr(rahkaran_push, "apply_updates", write)
     monkeypatch.setattr(rahkaran_push, "reserved_by_open_orders", lambda session: {})
-    monkeypatch.setattr(settings, "sync_stock_store_ids", "27,18")
+    monkeypatch.setattr(settings, "sync_stock_store_ids", [27, 18])
     monkeypatch.setattr(settings, "sync_reserve_open_orders", False)
     monkeypatch.setattr(settings, "sync_sale_prices", True)
     return state

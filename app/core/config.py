@@ -1,9 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -57,14 +59,17 @@ class Settings(BaseSettings):
     sync_apply: bool = False
     sync_prices: bool = False
     # Rahkaran stores summed into site stock (ESales /remainings): Doman 27 + Sana 18.
-    sync_stock_store_ids: str = "27,18"
+    # Lists are written comma-separated in .env ("27,18"); NoDecode stops pydantic from
+    # expecting JSON there and _split_commas turns them into lists. A bad value such as
+    # "27,1x" stops the service at start.
+    sync_stock_store_ids: Annotated[list[int], NoDecode] = [27, 18]
     # Retail shop whose prices the site uses (ESales /price).
     sync_retail_shop_id: int = 4
     sync_sale_prices: bool = True
     # Subtract what open site orders already took from stock (their ``_reduced_stock``)
     # until Rahkaran has invoiced them. Read only: orders are never changed.
     sync_reserve_open_orders: bool = False
-    sync_open_order_statuses: str = "wc-processing,wc-on-hold"
+    sync_open_order_statuses: Annotated[list[str], NoDecode] = ["wc-processing", "wc-on-hold"]
     sync_open_order_max_age_days: int = 30
     # Products per ESales /remainings or /price request.
     sync_batch_size: int = 100
@@ -89,6 +94,13 @@ class Settings(BaseSettings):
     rahkaran_push_apply: bool = False
     # Cache for the sync's barcode -> product map (docker-compose sets redis://redis:6379/0).
     redis_url: str = "redis://127.0.0.1:6379/0"
+
+    @field_validator("sync_stock_store_ids", "sync_open_order_statuses", mode="before")
+    @classmethod
+    def _split_commas(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
 
     @property
     def celery_broker_url(self) -> str:

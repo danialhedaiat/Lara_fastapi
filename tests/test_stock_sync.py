@@ -145,7 +145,7 @@ class FakePool:
 
 def test_fetch_quantities_batches_and_never_zeroes_failed_batches(monkeypatch):
     monkeypatch.setattr(settings, "sync_batch_size", 2)
-    monkeypatch.setattr(settings, "sync_stock_store_ids", "27,18")
+    monkeypatch.setattr(settings, "sync_stock_store_ids", [27, 18])
     pool = FakePool(fail_batch_with=3)
     quantities, failed = fetch_quantities(pool, {"a": 1, "a2": 1, "b": 2, "c": 3, "d": 4})
     assert quantities == {"a": 2, "a2": 2, "b": 4}  # summed over two stores
@@ -290,9 +290,9 @@ def test_fetch_products_reads_pages_in_waves_until_a_short_page():
 
 
 def test_stock_store_ids(monkeypatch):
-    monkeypatch.setattr(settings, "sync_stock_store_ids", "")
+    monkeypatch.setattr(settings, "sync_stock_store_ids", [])
     assert stock_sync.stock_store_ids() == [settings.rahkaran_inventory_id]
-    monkeypatch.setattr(settings, "sync_stock_store_ids", "27, 18")
+    monkeypatch.setattr(settings, "sync_stock_store_ids", [27, 18])
     assert stock_sync.stock_store_ids() == [27, 18]
 
 
@@ -585,9 +585,9 @@ def test_diff_stock_subtracts_open_order_reservations():
 def test_reserved_by_open_orders_counts_reduced_stock_of_recent_open_orders(monkeypatch):
     from datetime import datetime
 
-    monkeypatch.setattr(settings, "sync_open_order_statuses", "wc-processing,wc-on-hold")
+    monkeypatch.setattr(settings, "sync_open_order_statuses", ["wc-processing", "wc-on-hold"])
     monkeypatch.setattr(settings, "sync_open_order_max_age_days", 30)
     session = _wordpress_db()
     assert stock_sync.reserved_by_open_orders(session, now=datetime(2026, 1, 2)) == {11: 2, 1: 2}
-    monkeypatch.setattr(settings, "sync_open_order_statuses", "")
+    monkeypatch.setattr(settings, "sync_open_order_statuses", [])
     assert stock_sync.reserved_by_open_orders(session, now=datetime(2026, 1, 2)) == {}

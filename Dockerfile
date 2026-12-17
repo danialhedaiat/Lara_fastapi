@@ -8,10 +8,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Exact versions from requirements.txt first, then the app itself without letting pip
+# pick other versions (--no-deps).
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
 COPY pyproject.toml README.md ./
 COPY app ./app
 
-RUN pip install --no-cache-dir . \
+RUN pip install --no-cache-dir --no-deps . \
     && useradd --create-home --user-group --shell /usr/sbin/nologin app \
     && chown -R app:app /app
 
