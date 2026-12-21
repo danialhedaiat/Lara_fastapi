@@ -50,6 +50,36 @@ def _normalize_mobile(value: Any) -> str:
     return mobile
 
 
+# Companies that collect the money and settle with us later: a word in WooCommerce's
+# gateway id -> the name sent to Rahkaran.
+PAYMENT_PROVIDERS = (
+    ("basalam", "BASALAM"),
+    ("ozon", "OZON"),
+    ("zarinplus", "ZARINPLUS"),
+    ("digipay", "DIGIPAY"),
+    ("snapp", "SNAPP-PAY"),
+    ("keepa", "Kipaa"),
+)
+# Bank gateways: the money goes straight to our own bank account.
+BANK_GATEWAYS = ("mellat",)
+
+
+def _payment_provider(order: dict[str, Any], amount: Decimal) -> str | None:
+    """The third-party provider that was paid, or None when the money went to our bank.
+
+    A gateway in neither list raises: guessing would record the money in the wrong place.
+    A free order (paid fully by coupon) has no gateway, so it is not checked.
+    """
+    gateway = str(order.get("payment_method") or "").strip()
+    method = gateway.lower().replace("-", "").replace("_", "").replace(" ", "")
+    for key, label in PAYMENT_PROVIDERS:
+        if key in method:
+            return label
+    if amount > 0 and not any(key in method for key in BANK_GATEWAYS):
+        raise RahkaranError(f"Unknown payment method {gateway!r}; add it to PAYMENT_PROVIDERS or BANK_GATEWAYS")
+    return None
+
+
 class RahkaranClient:
     PRODUCTS_PATH = "/Retail/Api/Structure/ProductService.svc/GetProducts"
     PRODUCT_BY_BARCODE_PATH = "/Retail/Api/Structure/ProductService.svc/getProductByBarcode"
@@ -259,18 +289,9 @@ class RahkaranClient:
         return int(product["id"]), int(unit_id)
 
     def _payment(self, order: dict[str, Any], amount: Decimal, today: str) -> tuple[dict[str, Any], int]:
-        method = str(order.get("payment_method") or "").lower().replace("-", "").replace("_", "").replace(" ", "")
         transaction = str(order.get("transaction_id") or "").strip()
         order_number = str(order.get("number") or order.get("id") or "").strip()
-        providers = (
-            ("basalam", "BASALAM"),
-            ("ozon", "OZON"),
-            ("zarinplus", "ZARINPLUS"),
-            ("digipay", "DIGIPAY"),
-            ("snapp", "SNAPP-PAY"),
-            ("keepa", "Kipaa"),
-        )
-        provider = next((label for key, label in providers if key in method), None)
+        provider = _payment_provider(order, amount)
         if provider:
             description = f"{provider}-lara-{order_number}"
             return (
@@ -335,6 +356,8 @@ class RahkaranClient:
                 raise RahkaranError("WooCommerce line item is missing its SKU")
             line_total = _decimal(line.get("total", line.get("line_total")), "line item total") * multiplier
             normalized_lines.append((line, quantity, line_total))
+
+        _payment_provider(order, target_total)  # reject an unknown gateway before touching Rahkaran
 
         self._login()
         invoice_items: list[dict[str, Any]] = []
