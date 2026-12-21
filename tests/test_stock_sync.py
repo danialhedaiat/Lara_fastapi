@@ -371,16 +371,6 @@ def test_failed_barcode_lookup_is_an_error_not_a_missing_product():
         _client_with(handler).get_product_by_barcode("626")
 
 
-def test_iter_products_pages_until_short_page():
-    pages = {1: [{"productId": 1}, {"productId": 2}], 2: [{"productId": 3}]}
-
-    def handler(request):
-        return httpx.Response(200, json={"result": pages[int(request.url.params["page"])]})
-
-    client = _client_with(handler)
-    assert [p["productId"] for p in client.iter_products(page_size=2)] == [1, 2, 3]
-
-
 # --- direct DB writer ----------------------------------------------------------------
 
 

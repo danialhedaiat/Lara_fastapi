@@ -1,7 +1,6 @@
 import json
 import re
 import threading
-from collections.abc import Iterator
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -143,18 +142,11 @@ class RahkaranClient:
             return body.get("result")
         raise RahkaranError(f"Rahkaran session could not be renewed for {path}")
 
-    def iter_products(self, page_size: int = 500) -> Iterator[dict[str, Any]]:
-        """Every retail product (productId, productNumber=barcode, fee in pre-VAT rial)."""
-        page = 1
-        while True:
-            items = self.get_products_page(page, page_size)
-            yield from items
-            if len(items) < page_size:
-                return
-            page += 1
-
     def get_products_page(self, page: int, page_size: int = 500) -> list[dict[str, Any]]:
-        """One page of ``GetProducts`` (1-based); a short page is the last one."""
+        """One page of ``GetProducts`` (1-based); a short page is the last one.
+
+        Rows have productId, productNumber (the barcode) and fee (rial, before VAT).
+        """
         items = self._read(self.PRODUCTS_PATH, {"input": "", "page": page, "count": page_size})
         if not isinstance(items, list):
             raise RahkaranError("Rahkaran GetProducts did not return a list")
