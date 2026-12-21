@@ -18,7 +18,6 @@ site product has this SKU), ``not_managed`` (stock not managed on the site) or
 
 from __future__ import annotations
 
-from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
@@ -58,13 +57,6 @@ def stock_quantity(item: dict[str, Any], stores: list[int]) -> int | None:
     return max(0, int(total))
 
 
-def _by_sku(products: list[SiteProduct]) -> dict[str, list[SiteProduct]]:
-    grouped: dict[str, list[SiteProduct]] = defaultdict(list)
-    for product in products:
-        grouped[product.sku].append(product)
-    return grouped
-
-
 def _write(session: Session, updates: list[Update], apply: bool) -> int:
     if not apply or not updates:
         return 0
@@ -74,16 +66,20 @@ def _write(session: Session, updates: list[Update], apply: bool) -> int:
     return written
 
 
-def _results(items, site, changed_ids, apply, skip) -> list[dict[str, Any]]:
-    """One result per item. ``skip(item, products)`` returns a status that ends the check."""
+def _results(
+    items: list[dict[str, Any]], products: list[SiteProduct], updates: list[Update], apply: bool, skip
+) -> list[dict[str, Any]]:
+    """One result per item. ``skip(item, product)`` returns a status that ends the check."""
+    product_by_sku = {p.sku: p for p in products}
+    changed_ids = {u.product.id for u in updates}
     out = []
     for item in items:
         result: dict[str, Any] = {"productId": item.get("productId"), "productNumber": _sku(item)}
-        products = site.get(_sku(item), [])
-        status = "not_found" if not products else skip(item, products)
+        product = product_by_sku.get(_sku(item))
+        status = "not_found" if product is None else skip(item, product)
         if status is None:
-            touched = any(p.id in changed_ids for p in products)
-            status = ("applied" if apply else "dry_run") if touched else "unchanged"
+            changed = product.id in changed_ids
+            status = ("applied" if apply else "dry_run") if changed else "unchanged"
         result["status"] = status
         out.append(result)
     return out
@@ -95,18 +91,18 @@ def apply_stock(session: Session, items: list[dict[str, Any]], apply: bool | Non
     quantities = {
         _sku(i): q for i in items if _sku(i) and (q := stock_quantity(i, stores)) is not None
     }
-    site = _by_sku(load_site_products(session, quantities))
-    managed = [p for products in site.values() for p in products if p.manage_stock]
+    products = load_site_products(session, quantities)
+    managed = [p for p in products if p.manage_stock]
     reserved = reserved_by_open_orders(session) if settings.sync_reserve_open_orders else {}
     updates = diff_stock(managed, quantities, reserved)
     written = _write(session, updates, apply)
 
-    def skip(item, products):
+    def skip(item, product):
         if _sku(item) not in quantities:
             return "invalid"
-        return None if any(p.manage_stock for p in products) else "not_managed"
+        return None if product.manage_stock else "not_managed"
 
-    results = _results(items, site, {u.product.id for u in updates}, apply, skip)
+    results = _results(items, products, updates, apply, skip)
     return {"applied": apply, "stores": stores, "products_written": written, "results": results}
 
 
@@ -117,15 +113,14 @@ def apply_prices(session: Session, items: list[dict[str, Any]], apply: bool | No
         price = None if item.get("removed") else shop_price(item)
         if _sku(item) and price is not None:
             prices[_sku(item)] = price
-    site = _by_sku(load_site_products(session, {_sku(i) for i in items if _sku(i)}))
-    products = [p for group in site.values() for p in group]
+    products = load_site_products(session, {_sku(i) for i in items if _sku(i)})
     updates = diff_prices(products, prices)
     written = _write(session, updates, apply)
 
-    def skip(item, _products):
+    def skip(item, _product):
         return None if _sku(item) in prices else "no_price"
 
-    results = _results(items, site, {u.product.id for u in updates}, apply, skip)
+    results = _results(items, products, updates, apply, skip)
     return {"applied": apply, "products_written": written, "results": results}
 
 
