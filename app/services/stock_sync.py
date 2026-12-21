@@ -442,13 +442,16 @@ def resolve_missing(
     to_ask = [sku for sku in missing if sku not in catalog and sku not in known_missing]
     found: dict[str, int] = {}
     not_found: list[str] = []
+    failed: list[str] = []
     for sku, product, error in _parallel(client.get_product_by_barcode, to_ask):
         if error is not None:
-            continue
-        if product:
+            failed.append(f"{sku}: {error}")
+        elif product:
             found[sku] = int(product["productId"])
         else:
             not_found.append(sku)
+    if failed:
+        logger.warning("%d barcode lookups failed, retried next run; first: %s", len(failed), failed[0])
     catalog.update(found)
     if cache is not None:
         cache.remember_barcodes(found, not_found)

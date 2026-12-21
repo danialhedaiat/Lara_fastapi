@@ -2,6 +2,7 @@ import json
 from decimal import Decimal
 
 import httpx
+import pytest
 
 from app.core.config import settings
 from app.services import stock_sync
@@ -360,6 +361,14 @@ def test_product_by_barcode_shapes():
     assert client.get_product_by_barcode("dict")["productId"] == 14125
     assert client.get_product_by_barcode("list")["productId"] == 9
     assert client.get_product_by_barcode("none") is None
+
+
+def test_failed_barcode_lookup_is_an_error_not_a_missing_product():
+    def handler(request):
+        return httpx.Response(200, json={"result": None, "metadata": {"isSuccessfull": False, "errorMessage": "db down"}})
+
+    with pytest.raises(stock_sync.RahkaranError, match="db down"):
+        _client_with(handler).get_product_by_barcode("626")
 
 
 def test_iter_products_pages_until_short_page():

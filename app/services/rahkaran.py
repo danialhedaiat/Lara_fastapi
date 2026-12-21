@@ -136,6 +136,10 @@ class RahkaranClient:
             body = _json_response(response)
             if not isinstance(body, dict):
                 raise RahkaranError(f"Unexpected Rahkaran response from {path}")
+            metadata = body.get("metadata")
+            # HTTP 200 can still carry a failure; without this it would look like "no result".
+            if isinstance(metadata, dict) and metadata.get("isSuccessfull") is False:
+                raise RahkaranError(f"Rahkaran {path} failed: {metadata.get('errorMessage') or 'unknown error'}")
             return body.get("result")
         raise RahkaranError(f"Rahkaran session could not be renewed for {path}")
 
