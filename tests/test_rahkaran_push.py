@@ -68,6 +68,17 @@ def test_stores_outside_the_setting_are_ignored(site):
     assert rahkaran_push.apply_stock(None, [item], apply=True)["results"][0]["status"] == "unchanged"
 
 
+def test_broken_stores_are_invalid_and_left_alone(site):
+    items = [
+        {"productId": 1, "productNumber": "626"},
+        {"productId": 2, "productNumber": "627", "stores": [3, 4]},
+        {"productId": 3, "productNumber": "999", "stores": None},
+    ]
+    result = rahkaran_push.apply_stock(None, items, apply=True)
+    assert statuses(result) == {"626": "invalid", "627": "invalid", "999": "not_found"}
+    assert site["written"] == []
+
+
 def test_dry_run_writes_nothing(site):
     item = {"productId": 1, "productNumber": "626", "stores": {"27": 1, "18": 1}}
     result = rahkaran_push.apply_stock(None, [item], apply=False)

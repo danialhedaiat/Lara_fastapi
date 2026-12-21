@@ -12,8 +12,9 @@ message into WooCommerce updates with the same rules as the pull sync in
 
 Every item gets a result, keyed by Rahkaran ``productId``:
 ``applied``, ``unchanged``, ``dry_run`` (``RAHKARAN_PUSH_APPLY`` off), ``not_found`` (no
-site product has this SKU), ``not_managed`` (stock not managed on the site) or
-``no_price`` (no usable price; the site price is left alone).
+site product has this SKU), ``not_managed`` (stock not managed on the site),
+``no_price`` (no usable price; the site price is left alone) or ``invalid`` (``stores`` is
+missing or broken; the site stock is left alone).
 """
 
 from __future__ import annotations
@@ -91,7 +92,7 @@ def apply_stock(session: Session, items: list[dict[str, Any]], apply: bool | Non
     quantities = {
         _sku(i): q for i in items if _sku(i) and (q := stock_quantity(i, stores)) is not None
     }
-    products = load_site_products(session, quantities)
+    products = load_site_products(session, {_sku(i) for i in items if _sku(i)})
     managed = [p for p in products if p.manage_stock]
     reserved = reserved_by_open_orders(session) if settings.sync_reserve_open_orders else {}
     updates = diff_stock(managed, quantities, reserved)
